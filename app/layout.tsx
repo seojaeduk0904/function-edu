@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "파이썬 함수 연구소",
+  title: "눈으로 배우는 함수",
   description: "처음 배우는 학생을 위한 눈으로 이해하는 함수 학습 웹앱",
 };
 
