@@ -2,10 +2,15 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
+const POINTS_PER_QUESTION = 20;
+const MAX_SCORE = 100;
+
 interface QuizCommentItem {
+  department: string;
   name: string;
-  score: string | number;
-  comment: string;
+  totalScore: string | number;
+  praise1: string;
+  praise2: string;
   createdAt: string;
 }
 
@@ -27,10 +32,7 @@ function formatCommentScore(score: string | number): string {
   }
   const text = String(score).trim();
   if (/^\d+$/.test(text)) {
-    const numeric = Number(text);
-    return numeric <= QUIZ_QUESTIONS.length
-      ? `${numeric} / ${QUIZ_QUESTIONS.length}점`
-      : `${numeric}점`;
+    return `${Number(text)} / ${MAX_SCORE}점`;
   }
   return text;
 }
@@ -182,9 +184,13 @@ export default function QuizTab({ onPrevTab, onBackHome }: QuizTabProps) {
   );
   const [isCompleted, setIsCompleted] = useState<boolean>(false);
 
+  const [studentId, setStudentId] = useState<string>("");
   const [studentName, setStudentName] = useState<string>("");
-  const [commentText, setCommentText] = useState<string>("");
-  const [nameNotice, setNameNotice] = useState<string | null>(null);
+  const [department, setDepartment] = useState<string>("");
+  const [praise1, setPraise1] = useState<string>("");
+  const [praise2, setPraise2] = useState<string>("");
+  const [formNotice, setFormNotice] = useState<string | null>(null);
+  const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState<boolean>(false);
   const [submitStatus, setSubmitStatus] = useState<
     "idle" | "submitting" | "success" | "error"
   >("idle");
@@ -198,7 +204,11 @@ export default function QuizTab({ onPrevTab, onBackHome }: QuizTabProps) {
     useState<boolean>(false);
   const [commentsError, setCommentsError] = useState<string | null>(null);
 
+  const studentIdInputRef = useRef<HTMLInputElement>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
+  const departmentInputRef = useRef<HTMLInputElement>(null);
+  const praise1InputRef = useRef<HTMLTextAreaElement>(null);
+  const praise2InputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -256,9 +266,14 @@ export default function QuizTab({ onPrevTab, onBackHome }: QuizTabProps) {
   const isCorrect =
     hasAnswered && selectedOption === currentQuestion.correctIndex;
 
-  const correctCount = QUIZ_QUESTIONS.reduce((count, question, index) => {
-    return selectedOptions[index] === question.correctIndex ? count + 1 : count;
-  }, 0);
+  const questionScores: number[] = QUIZ_QUESTIONS.map((question, index) =>
+    selectedOptions[index] === question.correctIndex
+      ? POINTS_PER_QUESTION
+      : 0,
+  );
+  const [s1, s2, s3, s4, s5] = questionScores;
+  const totalScore = questionScores.reduce<number>((sum, score) => sum + score, 0);
+  const correctCount = questionScores.filter((score) => score > 0).length;
 
   const handleSelectOption = (optionIndex: number) => {
     if (hasAnswered) return;
@@ -281,34 +296,81 @@ export default function QuizTab({ onPrevTab, onBackHome }: QuizTabProps) {
     setCurrentIndex(0);
     setSelectedOptions(QUIZ_QUESTIONS.map(() => null));
     setIsCompleted(false);
+    setStudentId("");
     setStudentName("");
-    setCommentText("");
-    setNameNotice(null);
+    setDepartment("");
+    setPraise1("");
+    setPraise2("");
+    setFormNotice(null);
+    setHasAttemptedSubmit(false);
     setSubmitStatus("idle");
     setSubmitErrorMessage(null);
+  };
+
+  const resetSubmissionFeedback = () => {
+    if (formNotice) {
+      setFormNotice(null);
+    }
+    if (submitStatus === "success" || submitStatus === "error") {
+      setSubmitStatus("idle");
+      setSubmitErrorMessage(null);
+    }
   };
 
   const handleSubmitResult = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (submitStatus === "submitting") return;
 
+    const trimmedStudentId = studentId.trim();
     const trimmedName = studentName.trim();
-    if (!trimmedName) {
-      setNameNotice("이름을 입력해 주세요.");
-      nameInputRef.current?.focus();
+    const trimmedDepartment = department.trim();
+    const trimmedPraise1 = praise1.trim();
+    const trimmedPraise2 = praise2.trim();
+
+    const requiredFields = [
+      {
+        value: trimmedDepartment,
+        message: "학과를 입력해 주세요.",
+        focus: () => departmentInputRef.current?.focus(),
+      },
+      {
+        value: trimmedStudentId,
+        message: "학번을 입력해 주세요.",
+        focus: () => studentIdInputRef.current?.focus(),
+      },
+      {
+        value: trimmedName,
+        message: "이름을 입력해 주세요.",
+        focus: () => nameInputRef.current?.focus(),
+      },
+      {
+        value: trimmedPraise1,
+        message: "문제 코멘트를 입력해 주세요.",
+        focus: () => praise1InputRef.current?.focus(),
+      },
+      {
+        value: trimmedPraise2,
+        message: "웹앱 코멘트를 입력해 주세요.",
+        focus: () => praise2InputRef.current?.focus(),
+      },
+    ];
+
+    const missingFields = requiredFields.filter((field) => !field.value);
+    if (missingFields.length > 0) {
+      setHasAttemptedSubmit(true);
+      setFormNotice(
+        missingFields.length === 1
+          ? missingFields[0].message
+          : "학과, 학번, 이름, 문제 코멘트, 웹앱 코멘트를 모두 입력해 주세요.",
+      );
+      missingFields[0].focus();
       return;
     }
 
-    setNameNotice(null);
+    setHasAttemptedSubmit(false);
+    setFormNotice(null);
     setSubmitErrorMessage(null);
     setSubmitStatus("submitting");
-
-    const getSelectedOptionText = (questionIndex: number) => {
-      const pickedIndex = selectedOptions[questionIndex];
-      return pickedIndex !== null
-        ? QUIZ_QUESTIONS[questionIndex].options[pickedIndex]
-        : "";
-    };
 
     try {
       const response = await fetch("/api/quiz", {
@@ -317,14 +379,17 @@ export default function QuizTab({ onPrevTab, onBackHome }: QuizTabProps) {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
+          studentId: trimmedStudentId,
           name: trimmedName,
-          q1: getSelectedOptionText(0),
-          q2: getSelectedOptionText(1),
-          q3: getSelectedOptionText(2),
-          q4: getSelectedOptionText(3),
-          q5: getSelectedOptionText(4),
-          score: correctCount,
-          comment: commentText.trim(),
+          department: trimmedDepartment,
+          s1,
+          s2,
+          s3,
+          s4,
+          s5,
+          totalScore,
+          praise1: trimmedPraise1,
+          praise2: trimmedPraise2,
         }),
       });
 
@@ -334,7 +399,8 @@ export default function QuizTab({ onPrevTab, onBackHome }: QuizTabProps) {
       }
 
       setSubmitStatus("success");
-      setCommentText("");
+      setPraise1("");
+      setPraise2("");
       await refreshComments();
     } catch (err) {
       setSubmitStatus("error");
@@ -581,29 +647,66 @@ export default function QuizTab({ onPrevTab, onBackHome }: QuizTabProps) {
           >
             <div className="rounded-xl border border-[#0F5132]/25 bg-[#F4F9F6] p-6 text-center">
               <p className="text-xs font-semibold tracking-wide text-[#0F5132]">
-                최종 점수
+                최종 점수 (100점 만점)
               </p>
-              <h3 className="mt-2 text-2xl font-bold tracking-tight text-[#111C17] sm:text-3xl">
-                {totalQuestions}문제 중 {correctCount}개 정답!
+              <h3 className="mt-2 font-mono text-3xl font-bold tracking-tight text-[#111C17] sm:text-4xl">
+                {totalScore} / {MAX_SCORE}점
               </h3>
+              <p className="mt-1.5 text-xs font-semibold text-[#0F5132]">
+                {totalQuestions}문제 중 {correctCount}개 정답 (문제당{" "}
+                {POINTS_PER_QUESTION}점)
+              </p>
               <p className="mt-2.5 text-sm leading-relaxed text-[#55685E]">
-                {correctCount === totalQuestions
+                {totalScore === MAX_SCORE
                   ? "완벽해요! 파이썬 함수의 정의, 호출, 자료형별 동작까지 모두 정확히 이해했어요."
-                  : correctCount >= 3
+                  : totalScore >= 60
                     ? "아주 잘했어요! 헷갈린 문제만 한 번 더 확인하면 완벽해질 거예요."
                     : "좋은 시작이에요! 틀린 개념을 복습하고 다시 도전해 보세요."}
               </p>
+
+              {/* Compact 1~5 Per-Question Score Chips */}
+              <div className="mt-5 grid grid-cols-5 gap-2">
+                {questionScores.map((score, idx) => {
+                  const passed = score > 0;
+                  return (
+                    <div
+                      key={QUIZ_QUESTIONS[idx].id}
+                      className={`rounded-lg border px-2 py-2 text-center ${
+                        passed
+                          ? "border-[#0F5132]/25 bg-[#FFFFFF]"
+                          : "border-[#E5C5C5] bg-[#FEF8F8]"
+                      }`}
+                    >
+                      <div className="text-[11px] font-semibold text-[#55685E]">
+                        {idx + 1}번
+                      </div>
+                      <div
+                        className={`mt-0.5 font-mono text-xs font-bold sm:text-sm ${
+                          passed ? "text-[#0F5132]" : "text-[#9E2A2B]"
+                        }`}
+                      >
+                        {score}점
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
 
             {/* Per-Question Result List */}
             <div className="space-y-2.5">
-              <p className="text-xs font-semibold text-[#55685E]">
-                문제별 결과 요약
-              </p>
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-semibold text-[#55685E]">
+                  문항별 점수 요약
+                </p>
+                <span className="font-mono text-xs font-semibold text-[#0F5132]">
+                  총점 {totalScore} / {MAX_SCORE}점
+                </span>
+              </div>
               <div className="divide-y divide-[#EAEFED] rounded-xl border border-[#E5ECE8] bg-[#FAFDFB]">
                 {QUIZ_QUESTIONS.map((question, idx) => {
-                  const answeredCorrectly =
-                    selectedOptions[idx] === question.correctIndex;
+                  const itemScore = questionScores[idx];
+                  const answeredCorrectly = itemScore > 0;
                   return (
                     <div
                       key={question.id}
@@ -612,15 +715,26 @@ export default function QuizTab({ onPrevTab, onBackHome }: QuizTabProps) {
                       <span className="font-medium text-[#111C17]">
                         {question.topic}
                       </span>
-                      <span
-                        className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                          answeredCorrectly
-                            ? "bg-[#EAF4EE] text-[#0F5132]"
-                            : "bg-[#FDF3F3] text-[#9E2A2B]"
-                        }`}
-                      >
-                        {answeredCorrectly ? "정답" : "오답"}
-                      </span>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <span
+                          className={`font-mono text-xs font-bold ${
+                            answeredCorrectly
+                              ? "text-[#0F5132]"
+                              : "text-[#9E2A2B]"
+                          }`}
+                        >
+                          {idx + 1}번 {itemScore}점
+                        </span>
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                            answeredCorrectly
+                              ? "bg-[#EAF4EE] text-[#0F5132]"
+                              : "bg-[#FDF3F3] text-[#9E2A2B]"
+                          }`}
+                        >
+                          {answeredCorrectly ? "정답" : "오답"}
+                        </span>
+                      </div>
                     </div>
                   );
                 })}
@@ -638,67 +752,151 @@ export default function QuizTab({ onPrevTab, onBackHome }: QuizTabProps) {
                   학습 결과 및 코멘트 남기기
                 </h4>
                 <p className="text-xs text-[#55685E]">
-                  이름과 학습 소감을 남기면 아래 학습 코멘트 목록에 기록됩니다.
+                  학과, 학번, 이름과 문제 코멘트·웹앱 코멘트를 모두 입력하면
+                  결과가 제출됩니다.
                 </p>
               </div>
 
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="quiz-student-name"
-                  className="block text-xs font-semibold text-[#33453C]"
-                >
-                  이름
-                </label>
-                <input
-                  ref={nameInputRef}
-                  id="quiz-student-name"
-                  type="text"
-                  value={studentName}
-                  onChange={(e) => {
-                    setStudentName(e.target.value);
-                    if (nameNotice && e.target.value.trim()) {
-                      setNameNotice(null);
-                    }
-                    if (submitStatus === "success") {
-                      setSubmitStatus("idle");
-                    }
-                  }}
-                  placeholder="이름을 입력하세요"
-                  disabled={submitStatus === "submitting"}
-                  className="w-full rounded-lg border border-[#D8E4DD] bg-[#FFFFFF] px-3.5 py-2.5 text-sm text-[#111C17] placeholder:text-[#8A9B92] focus:border-[#0F5132] focus:outline-none focus:ring-2 focus:ring-[#0F5132]/15 disabled:cursor-not-allowed disabled:bg-[#F4F8F6]"
-                />
-                {nameNotice && (
-                  <p
-                    role="alert"
-                    className="text-xs font-medium text-[#9E2A2B]"
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="quiz-department"
+                    className="block text-xs font-semibold text-[#33453C]"
                   >
-                    {nameNotice}
-                  </p>
-                )}
+                    학과
+                  </label>
+                  <input
+                    ref={departmentInputRef}
+                    id="quiz-department"
+                    type="text"
+                    value={department}
+                    onChange={(e) => {
+                      setDepartment(e.target.value);
+                      resetSubmissionFeedback();
+                    }}
+                    placeholder="예: 컴퓨터공학과"
+                    disabled={submitStatus === "submitting"}
+                    className={`w-full rounded-lg border bg-[#FFFFFF] px-3.5 py-2.5 text-sm text-[#111C17] placeholder:text-[#8A9B92] focus:border-[#0F5132] focus:outline-none focus:ring-2 focus:ring-[#0F5132]/15 disabled:cursor-not-allowed disabled:bg-[#F4F8F6] ${
+                      hasAttemptedSubmit && !department.trim()
+                        ? "border-[#C94A4A]"
+                        : "border-[#D8E4DD]"
+                    }`}
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="quiz-student-id"
+                    className="block text-xs font-semibold text-[#33453C]"
+                  >
+                    학번
+                  </label>
+                  <input
+                    ref={studentIdInputRef}
+                    id="quiz-student-id"
+                    type="text"
+                    value={studentId}
+                    onChange={(e) => {
+                      setStudentId(e.target.value);
+                      resetSubmissionFeedback();
+                    }}
+                    placeholder="예: 20261234"
+                    disabled={submitStatus === "submitting"}
+                    className={`w-full rounded-lg border bg-[#FFFFFF] px-3.5 py-2.5 text-sm text-[#111C17] placeholder:text-[#8A9B92] focus:border-[#0F5132] focus:outline-none focus:ring-2 focus:ring-[#0F5132]/15 disabled:cursor-not-allowed disabled:bg-[#F4F8F6] ${
+                      hasAttemptedSubmit && !studentId.trim()
+                        ? "border-[#C94A4A]"
+                        : "border-[#D8E4DD]"
+                    }`}
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="quiz-student-name"
+                    className="block text-xs font-semibold text-[#33453C]"
+                  >
+                    이름
+                  </label>
+                  <input
+                    ref={nameInputRef}
+                    id="quiz-student-name"
+                    type="text"
+                    value={studentName}
+                    onChange={(e) => {
+                      setStudentName(e.target.value);
+                      resetSubmissionFeedback();
+                    }}
+                    placeholder="이름을 입력하세요"
+                    disabled={submitStatus === "submitting"}
+                    className={`w-full rounded-lg border bg-[#FFFFFF] px-3.5 py-2.5 text-sm text-[#111C17] placeholder:text-[#8A9B92] focus:border-[#0F5132] focus:outline-none focus:ring-2 focus:ring-[#0F5132]/15 disabled:cursor-not-allowed disabled:bg-[#F4F8F6] ${
+                      hasAttemptedSubmit && !studentName.trim()
+                        ? "border-[#C94A4A]"
+                        : "border-[#D8E4DD]"
+                    }`}
+                  />
+                </div>
               </div>
 
               <div className="space-y-1.5">
                 <label
-                  htmlFor="quiz-comment"
+                  htmlFor="quiz-praise-1"
                   className="block text-xs font-semibold text-[#33453C]"
                 >
-                  코멘트
+                  문제 코멘트
                 </label>
                 <textarea
-                  id="quiz-comment"
-                  rows={3}
-                  value={commentText}
+                  ref={praise1InputRef}
+                  id="quiz-praise-1"
+                  rows={2}
+                  value={praise1}
                   onChange={(e) => {
-                    setCommentText(e.target.value);
-                    if (submitStatus === "success") {
-                      setSubmitStatus("idle");
-                    }
+                    setPraise1(e.target.value);
+                    resetSubmissionFeedback();
                   }}
-                  placeholder="오늘 함수를 배우며 느낀 점이나 궁금한 점을 자유롭게 적어 보세요"
+                  placeholder="퀴즈 문제를 풀며 느낀 점이나 어려웠던 문제를 적어 주세요"
                   disabled={submitStatus === "submitting"}
-                  className="w-full resize-y rounded-lg border border-[#D8E4DD] bg-[#FFFFFF] px-3.5 py-2.5 text-sm text-[#111C17] placeholder:text-[#8A9B92] focus:border-[#0F5132] focus:outline-none focus:ring-2 focus:ring-[#0F5132]/15 disabled:cursor-not-allowed disabled:bg-[#F4F8F6]"
+                  className={`w-full resize-y rounded-lg border bg-[#FFFFFF] px-3.5 py-2.5 text-sm text-[#111C17] placeholder:text-[#8A9B92] focus:border-[#0F5132] focus:outline-none focus:ring-2 focus:ring-[#0F5132]/15 disabled:cursor-not-allowed disabled:bg-[#F4F8F6] ${
+                    hasAttemptedSubmit && !praise1.trim()
+                      ? "border-[#C94A4A]"
+                      : "border-[#D8E4DD]"
+                  }`}
                 />
               </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="quiz-praise-2"
+                  className="block text-xs font-semibold text-[#33453C]"
+                >
+                  웹앱 코멘트
+                </label>
+                <textarea
+                  ref={praise2InputRef}
+                  id="quiz-praise-2"
+                  rows={2}
+                  value={praise2}
+                  onChange={(e) => {
+                    setPraise2(e.target.value);
+                    resetSubmissionFeedback();
+                  }}
+                  placeholder="이 웹앱을 사용하며 좋았던 점이나 의견을 적어 주세요"
+                  disabled={submitStatus === "submitting"}
+                  className={`w-full resize-y rounded-lg border bg-[#FFFFFF] px-3.5 py-2.5 text-sm text-[#111C17] placeholder:text-[#8A9B92] focus:border-[#0F5132] focus:outline-none focus:ring-2 focus:ring-[#0F5132]/15 disabled:cursor-not-allowed disabled:bg-[#F4F8F6] ${
+                    hasAttemptedSubmit && !praise2.trim()
+                      ? "border-[#C94A4A]"
+                      : "border-[#D8E4DD]"
+                  }`}
+                />
+              </div>
+
+              {formNotice && (
+                <p
+                  role="alert"
+                  className="rounded-lg border border-[#E5C5C5] bg-[#FEF8F8] px-3.5 py-2 text-xs font-medium text-[#9E2A2B]"
+                >
+                  {formNotice}
+                </p>
+              )}
 
               <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                 <div aria-live="polite" className="min-h-[1.25rem] text-xs font-semibold">
@@ -784,16 +982,21 @@ export default function QuizTab({ onPrevTab, onBackHome }: QuizTabProps) {
             <div className="space-y-3">
               {comments.map((item, idx) => (
                 <article
-                  key={`${item.name}-${item.createdAt}-${idx}`}
-                  className="space-y-2.5 rounded-xl border border-[#E5ECE8] bg-[#FAFDFB] p-4 sm:p-5"
+                  key={`${item.department}-${item.name}-${item.createdAt}-${idx}`}
+                  className="space-y-3 rounded-xl border border-[#E5ECE8] bg-[#FAFDFB] p-4 sm:p-5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {item.department && (
+                        <span className="inline-flex items-center rounded-md border border-[#D8E4DD] bg-[#FFFFFF] px-2 py-0.5 text-xs font-medium text-[#465B50]">
+                          {item.department}
+                        </span>
+                      )}
                       <span className="text-sm font-bold text-[#111C17]">
                         {item.name || "익명"}
                       </span>
                       <span className="inline-flex items-center rounded-full bg-[#EAF4EE] px-2.5 py-0.5 font-mono text-xs font-semibold text-[#0F5132]">
-                        {formatCommentScore(item.score)}
+                        {formatCommentScore(item.totalScore)}
                       </span>
                     </div>
                     <time className="text-xs text-[#6B7D74]">
@@ -801,13 +1004,36 @@ export default function QuizTab({ onPrevTab, onBackHome }: QuizTabProps) {
                     </time>
                   </div>
 
-                  <p
-                    className={`text-sm leading-relaxed whitespace-pre-wrap ${
-                      item.comment ? "text-[#33453C]" : "italic text-[#8A9B92]"
-                    }`}
-                  >
-                    {item.comment || "남긴 코멘트가 없습니다."}
-                  </p>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <div className="rounded-lg border border-[#EAEFED] bg-[#FFFFFF] px-3.5 py-2.5">
+                      <p className="text-[11px] font-semibold text-[#0F5132]">
+                        문제 코멘트
+                      </p>
+                      <p
+                        className={`mt-1 text-sm leading-relaxed whitespace-pre-wrap ${
+                          item.praise1
+                            ? "text-[#33453C]"
+                            : "italic text-[#8A9B92]"
+                        }`}
+                      >
+                        {item.praise1 || "남긴 코멘트가 없습니다."}
+                      </p>
+                    </div>
+                    <div className="rounded-lg border border-[#EAEFED] bg-[#FFFFFF] px-3.5 py-2.5">
+                      <p className="text-[11px] font-semibold text-[#0F5132]">
+                        웹앱 코멘트
+                      </p>
+                      <p
+                        className={`mt-1 text-sm leading-relaxed whitespace-pre-wrap ${
+                          item.praise2
+                            ? "text-[#33453C]"
+                            : "italic text-[#8A9B92]"
+                        }`}
+                      >
+                        {item.praise2 || "남긴 코멘트가 없습니다."}
+                      </p>
+                    </div>
+                  </div>
                 </article>
               ))}
             </div>

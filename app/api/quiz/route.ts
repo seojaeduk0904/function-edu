@@ -1,24 +1,42 @@
 import { connection } from "next/server";
 
 export interface QuizSubmissionPayload {
+  studentId: string;
   name: string;
-  q1: string;
-  q2: string;
-  q3: string;
-  q4: string;
-  q5: string;
-  score: number;
-  comment: string;
+  department: string;
+  s1: number;
+  s2: number;
+  s3: number;
+  s4: number;
+  s5: number;
+  totalScore: number;
+  praise1: string;
+  praise2: string;
 }
 
 export interface QuizCommentEntry {
+  department: string;
   name: string;
-  score: string | number;
-  comment: string;
+  totalScore: string | number;
+  praise1: string;
+  praise2: string;
   createdAt: string;
 }
 
 type RawSheetRow = Record<string, unknown>;
+
+function parseScoreValue(value: unknown): number {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return value;
+  }
+  if (typeof value === "string" && value.trim() !== "") {
+    const parsed = Number(value);
+    if (Number.isFinite(parsed)) {
+      return parsed;
+    }
+  }
+  return 0;
+}
 
 function pickField(row: RawSheetRow, keys: string[]): string | number {
   for (const key of keys) {
@@ -52,12 +70,53 @@ function extractRows(data: unknown): RawSheetRow[] {
 function normalizeComments(rawRows: RawSheetRow[]): QuizCommentEntry[] {
   const entries = rawRows
     .map((row): QuizCommentEntry => {
+      const department = String(
+        pickField(row, ["department", "dept", "학과", "전공", "Department"]),
+      );
       const name = String(
         pickField(row, ["name", "이름", "Name", "작성자"]),
       );
-      const score = pickField(row, ["score", "점수", "Score"]);
-      const comment = String(
-        pickField(row, ["comment", "코멘트", "Comment", "소감", "내용"]),
+      const totalScore = pickField(row, [
+        "totalScore",
+        "total_score",
+        "score",
+        "총점",
+        "점수",
+        "TotalScore",
+        "Score",
+      ]);
+      const praise1 = String(
+        pickField(row, [
+          "praise1",
+          "praise_1",
+          "문제 코멘트",
+          "문제코멘트",
+          "웹앱 칭찬 코멘트 1",
+          "칭찬 코멘트 1",
+          "칭찬코멘트1",
+          "칭찬 1",
+          "칭찬1",
+          "comment1",
+          "comment",
+          "코멘트",
+          "Comment",
+          "소감",
+          "내용",
+        ]),
+      );
+      const praise2 = String(
+        pickField(row, [
+          "praise2",
+          "praise_2",
+          "웹앱 코멘트",
+          "웹앱코멘트",
+          "웹앱 칭찬 코멘트 2",
+          "칭찬 코멘트 2",
+          "칭찬코멘트2",
+          "칭찬 2",
+          "칭찬2",
+          "comment2",
+        ]),
       );
       const createdAt = String(
         pickField(row, [
@@ -75,9 +134,15 @@ function normalizeComments(rawRows: RawSheetRow[]): QuizCommentEntry[] {
         ]),
       );
 
-      return { name, score, comment, createdAt };
+      return { department, name, totalScore, praise1, praise2, createdAt };
     })
-    .filter((entry) => entry.name !== "" || entry.comment !== "");
+    .filter(
+      (entry) =>
+        entry.name !== "" ||
+        entry.department !== "" ||
+        entry.praise1 !== "" ||
+        entry.praise2 !== "",
+    );
 
   const hasSortableTimestamps = entries.some(
     (entry) => entry.createdAt !== "" && !Number.isNaN(Date.parse(entry.createdAt)),
@@ -164,10 +229,20 @@ export async function POST(request: Request) {
     );
   }
 
-  const trimmedName = typeof body.name === "string" ? body.name.trim() : "";
-  if (!trimmedName) {
+  const studentId =
+    typeof body.studentId === "string" ? body.studentId.trim() : "";
+  const name = typeof body.name === "string" ? body.name.trim() : "";
+  const department =
+    typeof body.department === "string" ? body.department.trim() : "";
+  const praise1 = typeof body.praise1 === "string" ? body.praise1.trim() : "";
+  const praise2 = typeof body.praise2 === "string" ? body.praise2.trim() : "";
+
+  if (!studentId || !name || !department || !praise1 || !praise2) {
     return Response.json(
-      { error: "이름을 입력해 주세요." },
+      {
+        error:
+          "학과, 학번, 이름, 문제 코멘트, 웹앱 코멘트를 모두 입력해 주세요.",
+      },
       { status: 400 },
     );
   }
@@ -180,15 +255,28 @@ export async function POST(request: Request) {
     );
   }
 
+  const s1 = parseScoreValue(body.s1);
+  const s2 = parseScoreValue(body.s2);
+  const s3 = parseScoreValue(body.s3);
+  const s4 = parseScoreValue(body.s4);
+  const s5 = parseScoreValue(body.s5);
+  const totalScore =
+    typeof body.totalScore === "number" && Number.isFinite(body.totalScore)
+      ? body.totalScore
+      : s1 + s2 + s3 + s4 + s5;
+
   const payload: QuizSubmissionPayload = {
-    name: trimmedName,
-    q1: typeof body.q1 === "string" ? body.q1 : "",
-    q2: typeof body.q2 === "string" ? body.q2 : "",
-    q3: typeof body.q3 === "string" ? body.q3 : "",
-    q4: typeof body.q4 === "string" ? body.q4 : "",
-    q5: typeof body.q5 === "string" ? body.q5 : "",
-    score: typeof body.score === "number" && Number.isFinite(body.score) ? body.score : 0,
-    comment: typeof body.comment === "string" ? body.comment.trim() : "",
+    studentId,
+    name,
+    department,
+    s1,
+    s2,
+    s3,
+    s4,
+    s5,
+    totalScore,
+    praise1,
+    praise2,
   };
 
   try {
