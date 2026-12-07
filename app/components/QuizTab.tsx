@@ -172,6 +172,68 @@ const QUIZ_QUESTIONS: QuizQuestion[] = [
 
 const OPTION_BADGES = ["1", "2", "3", "4"] as const;
 
+interface QuizArrowButtonProps {
+  direction: "prev" | "next";
+  onClick: () => void;
+  disabled: boolean;
+  highlighted?: boolean;
+  ariaLabel: string;
+  title?: string;
+  size?: "compact" | "side";
+}
+
+/**
+ * Circular previous/next navigation button used beside the quiz card and in mobile header controls.
+ */
+function QuizArrowButton({
+  direction,
+  onClick,
+  disabled,
+  highlighted = false,
+  ariaLabel,
+  title,
+  size = "side",
+}: QuizArrowButtonProps) {
+  const sizeClass =
+    size === "compact"
+      ? "inline-flex h-7 w-7"
+      : "flex h-10 w-10 md:h-12 md:w-12 focus-visible:ring-offset-2";
+  const iconClass =
+    size === "compact" ? "h-4 w-4" : "h-5 w-5 md:h-6 md:w-6";
+
+  const toneClass = disabled
+    ? "border-[#EAEFED] bg-[#FAFDFB] text-[#B4C3BB] cursor-not-allowed opacity-70"
+    : highlighted
+      ? "border-[#0F5132] bg-[#0F5132] text-[#FFFFFF] shadow-sm hover:bg-[#0B3D26] cursor-pointer"
+      : "border-[#D8E4DD] bg-[#FFFFFF] text-[#111C17] shadow-sm hover:border-[#0F5132] hover:bg-[#F4F9F6] hover:text-[#0F5132] cursor-pointer";
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={ariaLabel}
+      title={title}
+      className={`${sizeClass} items-center justify-center rounded-full border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F5132] ${toneClass}`}
+    >
+      <svg
+        viewBox="0 0 24 24"
+        className={iconClass}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2.2}
+        aria-hidden="true"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          d={direction === "prev" ? "M15 19l-7-7 7-7" : "M9 5l7 7-7 7"}
+        />
+      </svg>
+    </button>
+  );
+}
+
 interface QuizTabProps {
   onPrevTab: () => void;
   onBackHome: () => void;
@@ -265,6 +327,13 @@ export default function QuizTab({ onPrevTab, onBackHome }: QuizTabProps) {
   const hasAnswered = selectedOption !== null;
   const isCorrect =
     hasAnswered && selectedOption === currentQuestion.correctIndex;
+  const isLastQuestion = currentIndex === totalQuestions - 1;
+  const firstUnansweredIndex = selectedOptions.findIndex(
+    (option) => option === null,
+  );
+  const allAnswered = firstUnansweredIndex === -1;
+  const canGoPrev = currentIndex > 0;
+  const canGoNext = !isLastQuestion || allAnswered;
 
   const questionScores: number[] = QUIZ_QUESTIONS.map((question, index) =>
     selectedOptions[index] === question.correctIndex
@@ -284,13 +353,55 @@ export default function QuizTab({ onPrevTab, onBackHome }: QuizTabProps) {
     });
   };
 
+  const handlePrev = () => {
+    if (currentIndex > 0) {
+      setCurrentIndex((prev) => prev - 1);
+    }
+  };
+
   const handleNext = () => {
     if (currentIndex < totalQuestions - 1) {
       setCurrentIndex((prev) => prev + 1);
-    } else {
+    } else if (allAnswered) {
       setIsCompleted(true);
     }
   };
+
+  useEffect(() => {
+    if (isCompleted) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+        return;
+      }
+      const target = event.target;
+      if (
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement
+      ) {
+        return;
+      }
+
+      if (event.key === "ArrowLeft" && currentIndex > 0) {
+        event.preventDefault();
+        setCurrentIndex((prev) => Math.max(0, prev - 1));
+      } else if (event.key === "ArrowRight") {
+        if (currentIndex < totalQuestions - 1) {
+          event.preventDefault();
+          setCurrentIndex((prev) => Math.min(totalQuestions - 1, prev + 1));
+        } else if (allAnswered) {
+          event.preventDefault();
+          setIsCompleted(true);
+        }
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isCompleted, currentIndex, totalQuestions, allAnswered]);
 
   const handleRestart = () => {
     setCurrentIndex(0);
@@ -414,6 +525,17 @@ export default function QuizTab({ onPrevTab, onBackHome }: QuizTabProps) {
     ? 100
     : ((currentIndex + 1) / totalQuestions) * 100;
 
+  const nextAriaLabel = isLastQuestion
+    ? allAnswered
+      ? "결과 확인하기"
+      : "모든 문제를 풀어야 결과를 확인할 수 있습니다"
+    : "다음 문제";
+  const nextTitle = isLastQuestion
+    ? allAnswered
+      ? "결과 확인하기"
+      : "모든 문제를 풀어야 결과를 확인할 수 있습니다"
+    : "다음 문제로 이동";
+
   return (
     <div className="space-y-8 py-10 sm:space-y-10 sm:py-14">
       {/* Minimal Header */}
@@ -430,217 +552,329 @@ export default function QuizTab({ onPrevTab, onBackHome }: QuizTabProps) {
         </p>
       </header>
 
-      <div className="mx-auto max-w-3xl space-y-6">
-        {/* Progress Bar */}
-        <section
-          aria-label="퀴즈 진행률"
-          className="rounded-2xl border border-[#E5ECE8] bg-[#FAFDFB] px-5 py-4 sm:px-6"
-        >
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-xs font-semibold text-[#55685E]">
-              {isCompleted ? "퀴즈 완료" : currentQuestion.topic}
-            </span>
-            <span className="font-mono text-sm font-bold text-[#0F5132]">
-              {isCompleted
-                ? `${totalQuestions} / ${totalQuestions}`
-                : `${currentIndex + 1} / ${totalQuestions}`}
-            </span>
-          </div>
-          <div
-            role="progressbar"
-            aria-valuemin={0}
-            aria-valuemax={totalQuestions}
-            aria-valuenow={isCompleted ? totalQuestions : currentIndex + 1}
-            className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[#E8EFEA]"
-          >
+      {!isCompleted ? (
+        <div className="mx-auto w-full max-w-[56rem] space-y-6">
+          {/* Progress Bar aligned with question card */}
+          <div className="flex items-stretch justify-center gap-2.5 sm:gap-4">
             <div
-              className="h-full rounded-full bg-[#0F5132] transition-all duration-300"
-              style={{ width: `${progressPercent}%` }}
+              className="hidden shrink-0 sm:block sm:w-10 md:w-12"
+              aria-hidden="true"
             />
-          </div>
-        </section>
-
-        {!isCompleted ? (
-          /* Question Card */
-          <article className="space-y-6 rounded-2xl border border-[#E5ECE8] bg-[#FFFFFF] p-6 sm:p-8">
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex items-center rounded-md bg-[#F4F9F6] px-2.5 py-1 font-mono text-xs font-semibold text-[#0F5132]">
-                  Q{currentQuestion.id}
+            <section
+              aria-label="퀴즈 진행률"
+              className="min-w-0 flex-1 max-w-3xl rounded-2xl border border-[#E5ECE8] bg-[#FAFDFB] px-5 py-4 sm:px-6"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-xs font-semibold text-[#55685E]">
+                  {currentQuestion.topic}
                 </span>
-                <span className="text-xs text-[#6B7D74]">
-                  {hasAnswered ? "해설을 확인한 뒤 다음으로 넘어가세요" : "알맞은 보기 1개를 선택하세요"}
-                </span>
-              </div>
-
-              <h3 className="text-lg font-bold leading-snug text-[#111C17] sm:text-xl">
-                {currentQuestion.question}
-              </h3>
-            </div>
-
-            {/* Code Block */}
-            <div className="rounded-xl border border-[#E5ECE8] bg-[#FAFDFB] p-4 sm:p-5">
-              <div className="border-b border-[#E8EFEA] pb-2.5 font-mono text-xs font-medium text-[#5A6D63]">
-                {currentQuestion.fileName}
-              </div>
-              <div className="mt-3 overflow-x-auto">
-                <div className="min-w-[240px] space-y-1 font-mono text-sm leading-relaxed">
-                  {currentQuestion.codeLines.map((line, lineIdx) => (
-                    <div
-                      key={lineIdx}
-                      className="flex items-baseline gap-4 px-1 py-0.5"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="w-4 select-none text-right text-xs text-[#9BB0A5]"
-                      >
-                        {lineIdx + 1}
-                      </span>
-                      <span
-                        className={`whitespace-pre ${
-                          line.startsWith("def")
-                            ? "font-semibold text-[#0F5132]"
-                            : "text-[#111C17]"
-                        }`}
-                      >
-                        {line || " "}
-                      </span>
-                    </div>
-                  ))}
+                <div className="flex items-center gap-2">
+                  {/* Compact prev/next arrows for small mobile screens */}
+                  <div className="flex items-center gap-1 sm:hidden">
+                    <QuizArrowButton
+                      direction="prev"
+                      size="compact"
+                      onClick={handlePrev}
+                      disabled={!canGoPrev}
+                      ariaLabel="이전 문제"
+                    />
+                    <QuizArrowButton
+                      direction="next"
+                      size="compact"
+                      onClick={handleNext}
+                      disabled={!canGoNext}
+                      highlighted={hasAnswered}
+                      ariaLabel={nextAriaLabel}
+                    />
+                  </div>
+                  <span className="font-mono text-sm font-bold text-[#0F5132]">
+                    {currentIndex + 1} / {totalQuestions}
+                  </span>
                 </div>
               </div>
+              <div
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={totalQuestions}
+                aria-valuenow={currentIndex + 1}
+                className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[#E8EFEA]"
+              >
+                <div
+                  className="h-full rounded-full bg-[#0F5132] transition-all duration-300"
+                  style={{ width: `${progressPercent}%` }}
+                />
+              </div>
+            </section>
+            <div
+              className="hidden shrink-0 sm:block sm:w-10 md:w-12"
+              aria-hidden="true"
+            />
+          </div>
+
+          {/* Question Card with Sticky Side Arrow Navigation */}
+          <div className="flex items-stretch justify-center gap-2.5 sm:gap-4">
+            {/* Left Side Arrow */}
+            <div className="hidden shrink-0 flex-col sm:flex sm:w-10 md:w-12">
+              <div className="sticky top-[calc(50%-1.5rem)] flex justify-center">
+                <QuizArrowButton
+                  direction="prev"
+                  onClick={handlePrev}
+                  disabled={!canGoPrev}
+                  ariaLabel="이전 문제"
+                  title={canGoPrev ? "이전 문제로 이동" : "첫 번째 문제입니다"}
+                />
+              </div>
             </div>
 
-            {/* 4 Multiple-Choice Options */}
-            <div className="space-y-2.5" role="group" aria-label="객관식 보기">
-              {currentQuestion.options.map((option, optionIdx) => {
-                const isSelected = selectedOption === optionIdx;
-                const isAnswerOption =
-                  optionIdx === currentQuestion.correctIndex;
+            {/* Question Card */}
+            <article className="min-w-0 flex-1 max-w-3xl space-y-6 rounded-2xl border border-[#E5ECE8] bg-[#FFFFFF] p-6 sm:p-8">
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-flex items-center rounded-md bg-[#F4F9F6] px-2.5 py-1 font-mono text-xs font-semibold text-[#0F5132]">
+                    Q{currentQuestion.id}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-[#6B7D74]">
+                      {hasAnswered
+                        ? isLastQuestion && !allAnswered
+                          ? "아직 풀지 않은 문제가 남아 있어요"
+                          : "양 옆 화살표로 바로 넘길 수 있어요"
+                        : "알맞은 보기 1개를 선택하세요"}
+                    </span>
+                    {hasAnswered &&
+                      isLastQuestion &&
+                      !allAnswered &&
+                      firstUnansweredIndex !== -1 && (
+                        <button
+                          type="button"
+                          onClick={() => setCurrentIndex(firstUnansweredIndex)}
+                          className="rounded-md border border-[#D8E4DD] bg-[#FAFDFB] px-2 py-0.5 text-xs font-semibold text-[#0F5132] transition hover:border-[#0F5132] hover:bg-[#EAF4EE] cursor-pointer"
+                        >
+                          {firstUnansweredIndex + 1}번 풀러 가기
+                        </button>
+                      )}
+                  </div>
+                </div>
 
-                let containerStyle =
-                  "border-[#E5ECE8] bg-[#FFFFFF] text-[#111C17] hover:border-[#0F5132]/45 hover:bg-[#FAFDFB]";
-                let badgeStyle =
-                  "border-[#D8E4DD] bg-[#FAFDFB] text-[#55685E]";
-                let statusBadge: string | null = null;
+                <h3 className="text-lg font-bold leading-snug text-[#111C17] sm:text-xl">
+                  {currentQuestion.question}
+                </h3>
+              </div>
 
-                if (hasAnswered) {
-                  if (isAnswerOption) {
-                    containerStyle =
-                      "border-[#0F5132] bg-[#EAF4EE] text-[#0F5132] ring-2 ring-[#0F5132]/15";
-                    badgeStyle =
-                      "border-[#0F5132] bg-[#0F5132] text-[#FFFFFF]";
-                    statusBadge = "정답";
-                  } else if (isSelected) {
-                    containerStyle =
-                      "border-[#C94A4A] bg-[#FDF3F3] text-[#9E2A2B]";
-                    badgeStyle =
-                      "border-[#C94A4A] bg-[#C94A4A] text-[#FFFFFF]";
-                    statusBadge = "오답";
-                  } else {
-                    containerStyle =
-                      "border-[#E8EFEA] bg-[#FFFFFF] text-[#6B7D74] opacity-65";
-                    badgeStyle =
-                      "border-[#E5ECE8] bg-[#FAFDFB] text-[#8A9B92]";
-                  }
-                }
-
-                return (
-                  <button
-                    key={optionIdx}
-                    type="button"
-                    onClick={() => handleSelectOption(optionIdx)}
-                    disabled={hasAnswered}
-                    aria-pressed={isSelected}
-                    className={`flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3.5 text-left text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F5132] ${
-                      hasAnswered ? "cursor-default" : "cursor-pointer"
-                    } ${containerStyle}`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <span
-                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border font-mono text-xs font-semibold ${badgeStyle}`}
+              {/* Code Block */}
+              <div className="rounded-xl border border-[#E5ECE8] bg-[#FAFDFB] p-4 sm:p-5">
+                <div className="border-b border-[#E8EFEA] pb-2.5 font-mono text-xs font-medium text-[#5A6D63]">
+                  {currentQuestion.fileName}
+                </div>
+                <div className="mt-3 overflow-x-auto">
+                  <div className="min-w-[240px] space-y-1 font-mono text-sm leading-relaxed">
+                    {currentQuestion.codeLines.map((line, lineIdx) => (
+                      <div
+                        key={lineIdx}
+                        className="flex items-baseline gap-4 px-1 py-0.5"
                       >
-                        {OPTION_BADGES[optionIdx]}
-                      </span>
-                      <span className="font-medium leading-snug">{option}</span>
-                    </div>
+                        <span
+                          aria-hidden="true"
+                          className="w-4 select-none text-right text-xs text-[#9BB0A5]"
+                        >
+                          {lineIdx + 1}
+                        </span>
+                        <span
+                          className={`whitespace-pre ${
+                            line.startsWith("def")
+                              ? "font-semibold text-[#0F5132]"
+                              : "text-[#111C17]"
+                          }`}
+                        >
+                          {line || " "}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
 
-                    {statusBadge && (
+              {/* 4 Multiple-Choice Options */}
+              <div className="space-y-2.5" role="group" aria-label="객관식 보기">
+                {currentQuestion.options.map((option, optionIdx) => {
+                  const isSelected = selectedOption === optionIdx;
+                  const isAnswerOption =
+                    optionIdx === currentQuestion.correctIndex;
+
+                  let containerStyle =
+                    "border-[#E5ECE8] bg-[#FFFFFF] text-[#111C17] hover:border-[#0F5132]/45 hover:bg-[#FAFDFB]";
+                  let badgeStyle =
+                    "border-[#D8E4DD] bg-[#FAFDFB] text-[#55685E]";
+                  let statusBadge: string | null = null;
+
+                  if (hasAnswered) {
+                    if (isAnswerOption) {
+                      containerStyle =
+                        "border-[#0F5132] bg-[#EAF4EE] text-[#0F5132] ring-2 ring-[#0F5132]/15";
+                      badgeStyle =
+                        "border-[#0F5132] bg-[#0F5132] text-[#FFFFFF]";
+                      statusBadge = "정답";
+                    } else if (isSelected) {
+                      containerStyle =
+                        "border-[#C94A4A] bg-[#FDF3F3] text-[#9E2A2B]";
+                      badgeStyle =
+                        "border-[#C94A4A] bg-[#C94A4A] text-[#FFFFFF]";
+                      statusBadge = "오답";
+                    } else {
+                      containerStyle =
+                        "border-[#E8EFEA] bg-[#FFFFFF] text-[#6B7D74] opacity-65";
+                      badgeStyle =
+                        "border-[#E5ECE8] bg-[#FAFDFB] text-[#8A9B92]";
+                    }
+                  }
+
+                  return (
+                    <button
+                      key={optionIdx}
+                      type="button"
+                      onClick={() => handleSelectOption(optionIdx)}
+                      disabled={hasAnswered}
+                      aria-pressed={isSelected}
+                      className={`flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3.5 text-left text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F5132] ${
+                        hasAnswered ? "cursor-default" : "cursor-pointer"
+                      } ${containerStyle}`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <span
+                          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border font-mono text-xs font-semibold ${badgeStyle}`}
+                        >
+                          {OPTION_BADGES[optionIdx]}
+                        </span>
+                        <span className="font-medium leading-snug">{option}</span>
+                      </div>
+
+                      {statusBadge && (
+                        <span
+                          className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                            isAnswerOption
+                              ? "bg-[#0F5132] text-[#FFFFFF]"
+                              : "bg-[#C94A4A] text-[#FFFFFF]"
+                          }`}
+                        >
+                          {statusBadge}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Immediate Feedback & Beginner Explanation Box */}
+              {hasAnswered && (
+                <div aria-live="polite" className="space-y-5 pt-2">
+                  <div
+                    className={`rounded-xl border p-5 ${
+                      isCorrect
+                        ? "border-[#0F5132]/30 bg-[#F4F9F6]"
+                        : "border-[#E5C5C5] bg-[#FEF8F8]"
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <span
-                        className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                          isAnswerOption
+                        className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-bold ${
+                          isCorrect
                             ? "bg-[#0F5132] text-[#FFFFFF]"
                             : "bg-[#C94A4A] text-[#FFFFFF]"
                         }`}
                       >
-                        {statusBadge}
+                        {isCorrect ? "정답이에요!" : "아쉬워요, 오답이에요"}
                       </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+                      <span className="text-xs font-semibold text-[#55685E]">
+                        정답: {OPTION_BADGES[currentQuestion.correctIndex]}번
+                      </span>
+                    </div>
 
-            {/* Immediate Feedback & Beginner Explanation Box */}
-            {hasAnswered && (
-              <div aria-live="polite" className="space-y-5 pt-2">
-                <div
-                  className={`rounded-xl border p-5 ${
-                    isCorrect
-                      ? "border-[#0F5132]/30 bg-[#F4F9F6]"
-                      : "border-[#E5C5C5] bg-[#FEF8F8]"
-                  }`}
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span
-                      className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-bold ${
-                        isCorrect
-                          ? "bg-[#0F5132] text-[#FFFFFF]"
-                          : "bg-[#C94A4A] text-[#FFFFFF]"
+                    <div className="mt-4 space-y-2">
+                      <p className="text-sm font-bold text-[#111C17]">
+                        정답 및 해설
+                      </p>
+                      <p className="text-sm leading-relaxed text-[#33453C]">
+                        {currentQuestion.explanation}
+                      </p>
+                    </div>
+
+                    <div className="mt-4 rounded-lg border border-[#E5ECE8] bg-[#FFFFFF] px-4 py-2.5 text-xs font-medium text-[#111C17]">
+                      <span className="mr-2 font-semibold text-[#0F5132]">
+                        핵심 포인트
+                      </span>
+                      {currentQuestion.keyTakeaway}
+                    </div>
+                  </div>
+
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={handleNext}
+                      disabled={!canGoNext}
+                      className={`inline-flex items-center justify-center gap-2 rounded-lg px-5 py-3 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F5132] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FFFFFF] ${
+                        canGoNext
+                          ? "bg-[#0F5132] text-[#FFFFFF] hover:bg-[#0B3D26] cursor-pointer"
+                          : "bg-[#E8EFEA] text-[#8A9B92] cursor-not-allowed"
                       }`}
                     >
-                      {isCorrect ? "정답이에요!" : "아쉬워요, 오답이에요"}
-                    </span>
-                    <span className="text-xs font-semibold text-[#55685E]">
-                      정답: {OPTION_BADGES[currentQuestion.correctIndex]}번
-                    </span>
-                  </div>
-
-                  <div className="mt-4 space-y-2">
-                    <p className="text-sm font-bold text-[#111C17]">
-                      정답 및 해설
-                    </p>
-                    <p className="text-sm leading-relaxed text-[#33453C]">
-                      {currentQuestion.explanation}
-                    </p>
-                  </div>
-
-                  <div className="mt-4 rounded-lg border border-[#E5ECE8] bg-[#FFFFFF] px-4 py-2.5 text-xs font-medium text-[#111C17]">
-                    <span className="mr-2 font-semibold text-[#0F5132]">
-                      핵심 포인트
-                    </span>
-                    {currentQuestion.keyTakeaway}
+                      <span>
+                        {!isLastQuestion
+                          ? "다음 문제 →"
+                          : allAnswered
+                            ? "결과 확인하기 →"
+                            : "모든 문제를 먼저 풀어주세요"}
+                      </span>
+                    </button>
                   </div>
                 </div>
+              )}
+            </article>
 
-                <div className="flex justify-end">
-                  <button
-                    type="button"
-                    onClick={handleNext}
-                    className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#0F5132] px-5 py-3 text-sm font-semibold text-[#FFFFFF] transition hover:bg-[#0B3D26] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F5132] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FFFFFF] cursor-pointer"
-                  >
-                    <span>
-                      {currentIndex < totalQuestions - 1
-                        ? "다음 문제 →"
-                        : "결과 확인하기 →"}
-                    </span>
-                  </button>
-                </div>
+            {/* Right Side Arrow */}
+            <div className="hidden shrink-0 flex-col sm:flex sm:w-10 md:w-12">
+              <div className="sticky top-[calc(50%-1.5rem)] flex justify-center">
+                <QuizArrowButton
+                  direction="next"
+                  onClick={handleNext}
+                  disabled={!canGoNext}
+                  highlighted={hasAnswered}
+                  ariaLabel={nextAriaLabel}
+                  title={nextTitle}
+                />
               </div>
-            )}
-          </article>
-        ) : (
-          /* Final Score Summary Card */
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="mx-auto max-w-3xl space-y-6">
+          {/* Progress Bar */}
+          <section
+            aria-label="퀴즈 진행률"
+            className="rounded-2xl border border-[#E5ECE8] bg-[#FAFDFB] px-5 py-4 sm:px-6"
+          >
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-xs font-semibold text-[#55685E]">
+                퀴즈 완료
+              </span>
+              <span className="font-mono text-sm font-bold text-[#0F5132]">
+                {totalQuestions} / {totalQuestions}
+              </span>
+            </div>
+            <div
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={totalQuestions}
+              aria-valuenow={totalQuestions}
+              className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[#E8EFEA]"
+            >
+              <div
+                className="h-full rounded-full bg-[#0F5132] transition-all duration-300"
+                style={{ width: `${progressPercent}%` }}
+              />
+            </div>
+          </section>
+
+          {/* Final Score Summary Card */}
           <section
             aria-live="polite"
             className="space-y-6 rounded-2xl border border-[#E5ECE8] bg-[#FFFFFF] p-6 sm:p-8"
@@ -928,6 +1162,13 @@ export default function QuizTab({ onPrevTab, onBackHome }: QuizTabProps) {
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <button
                 type="button"
+                onClick={() => setIsCompleted(false)}
+                className="inline-flex items-center justify-center rounded-lg border border-[#D8E4DD] bg-[#FFFFFF] px-6 py-3 text-sm font-semibold text-[#465B50] transition hover:border-[#0F5132]/40 hover:bg-[#FAFDFB] hover:text-[#111C17] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F5132] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FFFFFF] cursor-pointer"
+              >
+                ← 문제 다시 보기
+              </button>
+              <button
+                type="button"
                 onClick={handleRestart}
                 className="inline-flex items-center justify-center rounded-lg border border-[#D8E4DD] bg-[#FFFFFF] px-6 py-3 text-sm font-semibold text-[#111C17] transition hover:border-[#0F5132]/40 hover:bg-[#FAFDFB] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F5132] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FFFFFF] cursor-pointer"
               >
@@ -935,10 +1176,7 @@ export default function QuizTab({ onPrevTab, onBackHome }: QuizTabProps) {
               </button>
             </div>
           </section>
-        )}
-
-        {/* Learning Comments List (only shown on the final result screen) */}
-        {isCompleted && (
+          {/* Learning Comments List (only shown on the final result screen) */}
           <section
             aria-label="학습 코멘트 목록"
             className="space-y-4 rounded-2xl border border-[#E5ECE8] bg-[#FFFFFF] p-6 sm:p-8"
@@ -1039,8 +1277,8 @@ export default function QuizTab({ onPrevTab, onBackHome }: QuizTabProps) {
             </div>
           )}
           </section>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* Bottom Step Navigation */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EAEFED] pt-8">
