@@ -247,87 +247,154 @@ function ScalarPanel() {
                 에는 영향이 없어요.
               </p>
 
-              {/* Side-by-Side Boxes: 바깥 원본 x vs 함수 안 n */}
-              <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                {/* Left Box: 바깥 원본 x */}
-                <div className="rounded-xl border border-[#E5ECE8] bg-[#FAFDFB] p-5 transition-all duration-300">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-[#55685E]">
-                      바깥 원본{" "}
-                      <code className="font-mono text-[#111C17]">x</code>
-                    </span>
-                    <span className="rounded-full bg-[#F2F6F4] px-2.5 py-0.5 text-[11px] font-medium text-[#5A6D63]">
-                      {executed ? "그대로 유지" : "초기값"}
-                    </span>
-                  </div>
-                  <p className="mt-3 font-mono text-3xl font-bold text-[#111C17]">
-                    10
-                  </p>
-                  <p className="mt-2 text-xs text-[#55685E]">
-                    {executed
-                      ? "add_five(x) 실행 후에도 10 그대로예요."
-                      : "함수 밖 변수 x에 10이 들어 있어요."}
-                  </p>
-                </div>
+              {/* SVG Memory Diagram: 서로 다른 두 상자 (값 복사) */}
+              <div className="mt-6 rounded-xl border border-[#EAEFED] bg-[#FAFDFB] p-4 sm:p-5">
+                <div className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-[1fr_auto_1fr] sm:gap-2">
+                  {/* Left: 바깥 x -> 화살표 -> [상자 A: 10] */}
+                  <div className="flex flex-col items-center">
+                    <VariableNametag
+                      scopeLabel="바깥"
+                      varName="x"
+                      subLabel={executed ? "변하지 않음" : "원본 변수"}
+                      tone={executed ? "muted" : "neutral"}
+                    />
 
-                {/* Right Box: 함수 안 n */}
-                <div
-                  className={`rounded-xl border p-5 transition-all duration-300 ${
-                    executed
-                      ? "border-[#0F5132] bg-[#EAF4EE] ring-2 ring-[#0F5132]/15"
-                      : "border-dashed border-[#D8E4DD] bg-[#FFFFFF]"
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className={`text-xs font-semibold ${
-                        executed ? "text-[#0F5132]" : "text-[#6B7D74]"
-                      }`}
-                    >
-                      함수 안{" "}
-                      <code className="font-mono">n</code>
-                    </span>
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                    <VerticalPointerArrow
+                      tone={executed ? "muted" : "neutral"}
+                    />
+
+                    <div
+                      className={`w-full max-w-[216px] rounded-xl border p-4 text-center transition-all duration-300 ${
                         executed
-                          ? "bg-[#0F5132] text-[#FFFFFF]"
-                          : "bg-[#F2F6F4] text-[#8A9B92]"
+                          ? "border-[#D5DDD9] bg-[#F2F6F4]"
+                          : "border-[#D8E4DD] bg-[#FFFFFF]"
                       }`}
                     >
-                      {executed ? "+5 변경됨" : "호출 전"}
-                    </span>
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className={`text-xs font-semibold ${
+                            executed ? "text-[#6B7D74]" : "text-[#465B50]"
+                          }`}
+                        >
+                          상자 A
+                        </span>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                            executed
+                              ? "bg-[#E5ECE8] text-[#5A6D63]"
+                              : "bg-[#F2F6F4] text-[#5A6D63]"
+                          }`}
+                        >
+                          {executed ? "그대로 유지" : "초기값"}
+                        </span>
+                      </div>
+
+                      <p
+                        className={`mt-3 font-mono text-3xl font-bold transition-colors duration-300 ${
+                          executed ? "text-[#6B7D74]" : "text-[#111C17]"
+                        }`}
+                      >
+                        10
+                      </p>
+
+                      <p
+                        className={`mt-2 text-xs ${
+                          executed ? "text-[#788880]" : "text-[#55685E]"
+                        }`}
+                      >
+                        {executed
+                          ? "add_five(x) 뒤에도 10 그대로"
+                          : "바깥 x가 가리키는 상자"}
+                      </p>
+                    </div>
                   </div>
 
-                  {executed ? (
-                    <div className="mt-3 flex items-baseline gap-2.5 font-mono">
-                      <span className="text-xl font-medium text-[#6B7D74] line-through">
-                        10
-                      </span>
-                      <span
-                        aria-hidden="true"
-                        className="text-lg font-bold text-[#0F5132]"
-                      >
-                        →
-                      </span>
-                      <span className="text-3xl font-bold text-[#0F5132]">
-                        15
-                      </span>
-                    </div>
-                  ) : (
-                    <p className="mt-3 font-mono text-3xl font-bold text-[#9BB0A5]">
-                      -
-                    </p>
-                  )}
+                  {/* Center Dashed Divider + "독립된 복사본" */}
+                  <div className="flex items-center justify-center gap-2 py-1 sm:flex-col sm:px-1 sm:py-0">
+                    <span
+                      aria-hidden="true"
+                      className="h-px flex-1 border-t border-dashed border-[#C5D3CB] sm:h-auto sm:w-px sm:border-t-0 sm:border-l"
+                    />
+                    <span className="shrink-0 rounded-full border border-[#D8E4DD] bg-[#FFFFFF] px-2.5 py-1 text-[11px] font-semibold text-[#55685E]">
+                      독립된 복사본
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="h-px flex-1 border-t border-dashed border-[#C5D3CB] sm:h-auto sm:w-px sm:border-t-0 sm:border-l"
+                    />
+                  </div>
 
-                  <p
-                    className={`mt-2 text-xs ${
-                      executed ? "text-[#0F5132]" : "text-[#6B7D74]"
-                    }`}
-                  >
-                    {executed
-                      ? "복사받은 10에 5를 더해 15로 바뀌었어요."
-                      : "[실행하기]를 누르면 x의 복사본이 들어와요."}
-                  </p>
+                  {/* Right: 함수 안 n -> 화살표 -> [상자 B: 10 -> 15] */}
+                  <div className="flex flex-col items-center">
+                    <VariableNametag
+                      scopeLabel="함수 안"
+                      varName="n"
+                      subLabel={executed ? "값 +5 변경!" : "복사받은 변수"}
+                      tone={executed ? "active" : "neutral"}
+                    />
+
+                    <VerticalPointerArrow
+                      tone={executed ? "active" : "neutral"}
+                    />
+
+                    <div
+                      className={`w-full max-w-[216px] rounded-xl border p-4 text-center transition-all duration-300 ${
+                        executed
+                          ? "border-[#0F5132] bg-[#EAF4EE] ring-2 ring-[#0F5132]/20 animate-memory-glow"
+                          : "border-[#D8E4DD] bg-[#FFFFFF]"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className={`text-xs font-semibold ${
+                            executed ? "text-[#0F5132]" : "text-[#465B50]"
+                          }`}
+                        >
+                          상자 B
+                        </span>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[11px] font-semibold transition-colors duration-300 ${
+                            executed
+                              ? "bg-[#0F5132] text-[#FFFFFF]"
+                              : "bg-[#F2F6F4] text-[#5A6D63]"
+                          }`}
+                        >
+                          {executed ? "+5 변경됨" : "복사된 값"}
+                        </span>
+                      </div>
+
+                      {executed ? (
+                        <div className="mt-3 flex items-baseline justify-center gap-2 font-mono">
+                          <span className="text-lg font-medium text-[#6B7D74] line-through">
+                            10
+                          </span>
+                          <span
+                            aria-hidden="true"
+                            className="text-base font-bold text-[#0F5132]"
+                          >
+                            →
+                          </span>
+                          <span className="animate-result-pop inline-block text-3xl font-bold text-[#0F5132]">
+                            15
+                          </span>
+                        </div>
+                      ) : (
+                        <p className="mt-3 font-mono text-3xl font-bold text-[#111C17]">
+                          10
+                        </p>
+                      )}
+
+                      <p
+                        className={`mt-2 text-xs transition-colors duration-300 ${
+                          executed ? "text-[#0F5132]" : "text-[#55685E]"
+                        }`}
+                      >
+                        {executed
+                          ? "상자 B만 10 → 15로 바뀌었어요"
+                          : "x의 값 10이 복사된 새 상자"}
+                      </p>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -468,113 +535,52 @@ function ListPanel() {
                 도 똑같이 바뀝니다.
               </p>
 
-              {/* Visual Diagram: Left(cart) + Right(items) -> Arrows -> Center List Box */}
-              <div className="mt-6 rounded-xl border border-[#EAEFED] bg-[#FAFDFB] p-4 sm:p-5">
-                {/* Top Labels: Left "바깥 원본 cart" & Right "함수 안 items" */}
-                <div className="grid grid-cols-2 gap-3 sm:gap-5">
-                  <div className="rounded-xl border border-[#0F5132]/30 bg-[#FFFFFF] p-3.5 text-center">
-                    <p className="text-xs font-semibold text-[#111C17]">
-                      바깥 원본{" "}
-                      <code className="font-mono text-[#0F5132]">cart</code>
-                    </p>
-                    <p className="mt-1 text-[11px] text-[#55685E]">
-                      {executed ? "원본도 함께 변경됨" : "목록을 가리키는 중"}
-                    </p>
-                  </div>
-
-                  <div
-                    className={`rounded-xl border p-3.5 text-center transition-all duration-300 ${
-                      executed
-                        ? "border-[#0F5132] bg-[#EAF4EE]"
-                        : "border-dashed border-[#D8E4DD] bg-[#FFFFFF]"
-                    }`}
-                  >
-                    <p
-                      className={`text-xs font-semibold ${
-                        executed ? "text-[#0F5132]" : "text-[#6B7D74]"
-                      }`}
-                    >
-                      함수 안 <code className="font-mono">items</code>
-                    </p>
-                    <p
-                      className={`mt-1 text-[11px] ${
-                        executed ? "text-[#0F5132]" : "text-[#8A9B92]"
-                      }`}
-                    >
-                      {executed
-                        ? "같은 목록에 \"빵\" 추가"
-                        : "호출되면 같은 목록을 가리킴"}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Converging Arrows pointing to the single shared list box */}
-                <div className="flex justify-center py-1" aria-hidden="true">
-                  <svg
-                    viewBox="0 0 320 44"
-                    className="h-11 w-full max-w-[320px]"
-                    fill="none"
-                  >
-                    {/* Left arrow: cart -> shared list */}
-                    <path
-                      d="M78 4L134 38"
-                      stroke="#0F5132"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                    />
-                    <path
-                      d="M126 39L136 39L131 30"
-                      stroke="#0F5132"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-
-                    {/* Right arrow: items -> shared list */}
-                    <path
-                      d="M242 4L186 38"
-                      stroke={executed ? "#0F5132" : "#9BB0A5"}
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeDasharray={executed ? undefined : "4 4"}
-                    />
-                    <path
-                      d="M189 30L184 39L194 39"
-                      stroke={executed ? "#0F5132" : "#9BB0A5"}
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                </div>
-
-                {/* Center Shared List Box */}
+              {/* SVG Memory Diagram: 두 화살표가 같은 리스트 상자 하나를 공유 */}
+              <SharedDiagramFrame
+                leftScope="바깥"
+                leftName="cart"
+                leftSubLabel={executed ? "같이 바뀜!" : "원본 이름표"}
+                rightScope="함수 안"
+                rightName="items"
+                rightSubLabel={executed ? '"빵" 추가 실행' : "매개변수 이름표"}
+                sharedLabel="같은 리스트 상자 공유!"
+                active={executed}
+              >
                 <div
-                  className={`mx-auto max-w-md rounded-xl border p-4 transition-all duration-300 ${
+                  className={`w-full max-w-[420px] rounded-xl border p-4 transition-all duration-300 ${
                     executed
-                      ? "border-[#0F5132] bg-[#FFFFFF] ring-2 ring-[#0F5132]/15"
+                      ? "border-[#0F5132] bg-[#FFFFFF] ring-2 ring-[#0F5132]/15 animate-memory-glow"
                       : "border-[#D8E4DD] bg-[#FFFFFF]"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-[#111C17]">
-                      함께 가리키는 리스트 상자
+                      리스트 메모리 상자
                     </span>
-                    <span className="font-mono text-[11px] font-medium text-[#0F5132]">
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 font-mono text-[11px] font-semibold transition-colors duration-300 ${
+                        executed
+                          ? "bg-[#EAF4EE] text-[#0F5132]"
+                          : "bg-[#F2F6F4] text-[#5A6D63]"
+                      }`}
+                    >
                       {visibleItems.length}개 항목
                     </span>
                   </div>
 
-                  <div className="mt-3 flex flex-wrap items-center justify-center gap-2 rounded-lg bg-[#FAFDFB] px-3 py-3 font-mono text-sm">
+                  <div className="mt-3 flex flex-wrap items-center justify-center gap-2 rounded-lg border border-[#EAEFED] bg-[#FAFDFB] px-3 py-3.5 font-mono text-sm">
                     <span className="font-semibold text-[#6B7D74]">[</span>
                     {visibleItems.map((item, idx) => {
                       const isAdded = item === "빵";
                       return (
-                        <div key={`${item}-${idx}`} className="flex items-center gap-2">
+                        <div
+                          key={`${item}-${idx}`}
+                          className="flex items-center gap-1.5"
+                        >
                           <span
                             className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-all duration-300 ${
                               isAdded
-                                ? "border-[#0F5132] bg-[#0F5132] text-[#FFFFFF]"
+                                ? "animate-result-pop border-[#0F5132] bg-[#0F5132] text-[#FFFFFF] shadow-[0_0_0_3px_rgba(15,81,50,0.16)]"
                                 : "border-[#D8E4DD] bg-[#FFFFFF] text-[#111C17]"
                             }`}
                           >
@@ -600,7 +606,7 @@ function ListPanel() {
                       : '[실행하기]를 누르면 이 상자에 "빵"이 추가돼요.'}
                   </p>
                 </div>
-              </div>
+              </SharedDiagramFrame>
             </div>
           </article>
         </div>
@@ -736,91 +742,108 @@ function DictPanel() {
                 점수도 함께 90이 됩니다.
               </p>
 
-              {/* Dictionary Table Card (키 | 값) */}
-              <div className="mt-6 rounded-xl border border-[#EAEFED] bg-[#FAFDFB] p-4 sm:p-5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-[#111C17]">
-                    원본 딕셔너리{" "}
-                    <code className="font-mono text-[#0F5132]">student</code>
-                    {executed && (
-                      <span className="ml-1.5 font-normal text-[#55685E]">
-                        (함수 안 <code className="font-mono">info</code>와 공유)
-                      </span>
-                    )}
-                  </span>
-                  <span className="rounded-full bg-[#F2F6F4] px-2.5 py-0.5 text-[11px] font-medium text-[#5A6D63]">
-                    {executed ? "원본 변경됨" : "초기 상태"}
-                  </span>
-                </div>
-
-                <div className="mt-3 overflow-hidden rounded-xl border border-[#E5ECE8] bg-[#FFFFFF]">
-                  {/* Table Header */}
-                  <div className="grid grid-cols-2 border-b border-[#E8EFEA] bg-[#F4F9F6]/60 text-xs font-semibold text-[#55685E]">
-                    <div className="border-r border-[#E8EFEA] px-4 py-2.5">
-                      키 (Key)
-                    </div>
-                    <div className="px-4 py-2.5">값 (Value)</div>
-                  </div>
-
-                  {/* Row 1: 이름 | 민수 */}
-                  <div className="grid grid-cols-2 items-center border-b border-[#E8EFEA] text-sm">
-                    <div className="border-r border-[#E8EFEA] px-4 py-3 font-medium text-[#111C17]">
-                      이름
-                    </div>
-                    <div className="px-4 py-3 font-mono font-semibold text-[#111C17]">
-                      민수
-                    </div>
-                  </div>
-
-                  {/* Row 2: 점수 | 80 -> 90 */}
-                  <div
-                    className={`grid grid-cols-2 items-center text-sm transition-colors duration-300 ${
-                      executed ? "bg-[#EAF4EE]" : "bg-[#FFFFFF]"
-                    }`}
-                  >
-                    <div
-                      className={`flex items-center justify-between border-r px-4 py-3 font-medium transition-colors duration-300 ${
+              {/* SVG Memory Diagram: 두 화살표가 같은 딕셔너리 표 상자 하나를 공유 */}
+              <SharedDiagramFrame
+                leftScope="바깥"
+                leftName="student"
+                leftSubLabel={executed ? "점수도 같이 90!" : "원본 이름표"}
+                rightScope="함수 안"
+                rightName="info"
+                rightSubLabel={executed ? "점수 키 수정!" : "매개변수 이름표"}
+                sharedLabel="같은 딕셔너리 표 상자 공유!"
+                active={executed}
+              >
+                <div
+                  className={`w-full max-w-[420px] rounded-xl border p-4 transition-all duration-300 ${
+                    executed
+                      ? "border-[#0F5132] bg-[#FFFFFF] ring-2 ring-[#0F5132]/15 animate-memory-glow"
+                      : "border-[#D8E4DD] bg-[#FFFFFF]"
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-[#111C17]">
+                      딕셔너리 표 상자
+                    </span>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-colors duration-300 ${
                         executed
-                          ? "border-[#0F5132]/25 font-semibold text-[#0F5132]"
-                          : "border-[#E8EFEA] text-[#111C17]"
+                          ? "bg-[#EAF4EE] text-[#0F5132]"
+                          : "bg-[#F2F6F4] text-[#5A6D63]"
                       }`}
                     >
-                      <span>점수</span>
-                      {executed && (
-                        <span className="rounded bg-[#0F5132] px-1.5 py-0.5 text-[10px] font-semibold text-[#FFFFFF]">
-                          변경됨
-                        </span>
-                      )}
+                      {executed ? "점수 변경됨" : "초기 상태"}
+                    </span>
+                  </div>
+
+                  <div className="mt-3 overflow-hidden rounded-xl border border-[#E5ECE8] bg-[#FFFFFF]">
+                    {/* Table Header */}
+                    <div className="grid grid-cols-2 border-b border-[#E8EFEA] bg-[#F4F9F6]/60 text-xs font-semibold text-[#55685E]">
+                      <div className="border-r border-[#E8EFEA] px-3.5 py-2 sm:px-4">
+                        키 (Key)
+                      </div>
+                      <div className="px-3.5 py-2 sm:px-4">값 (Value)</div>
                     </div>
-                    <div className="px-4 py-3 font-mono">
-                      {executed ? (
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-medium text-[#6B7D74] line-through">
-                            80
+
+                    {/* Row 1: 이름 | "민수" */}
+                    <div className="grid grid-cols-2 items-center border-b border-[#E8EFEA] text-sm">
+                      <div className="border-r border-[#E8EFEA] px-3.5 py-2.5 font-medium text-[#111C17] sm:px-4">
+                        이름
+                      </div>
+                      <div className="px-3.5 py-2.5 font-mono font-semibold text-[#111C17] sm:px-4">
+                        &quot;민수&quot;
+                      </div>
+                    </div>
+
+                    {/* Row 2: 점수 | 80 -> 90 */}
+                    <div
+                      className={`grid grid-cols-2 items-center text-sm transition-colors duration-300 ${
+                        executed ? "animate-cell-sparkle bg-[#EAF4EE]" : "bg-[#FFFFFF]"
+                      }`}
+                    >
+                      <div
+                        className={`flex items-center justify-between gap-1 border-r px-3.5 py-2.5 font-medium transition-colors duration-300 sm:px-4 ${
+                          executed
+                            ? "border-[#0F5132]/25 font-semibold text-[#0F5132]"
+                            : "border-[#E8EFEA] text-[#111C17]"
+                        }`}
+                      >
+                        <span>점수</span>
+                        {executed && (
+                          <span className="rounded bg-[#0F5132] px-1.5 py-0.5 text-[10px] font-semibold text-[#FFFFFF]">
+                            수정됨
                           </span>
-                          <span
-                            aria-hidden="true"
-                            className="font-bold text-[#0F5132]"
-                          >
-                            →
-                          </span>
-                          <span className="text-base font-bold text-[#0F5132]">
-                            90
-                          </span>
-                        </div>
-                      ) : (
-                        <span className="font-semibold text-[#111C17]">80</span>
-                      )}
+                        )}
+                      </div>
+                      <div className="px-3.5 py-2.5 font-mono sm:px-4">
+                        {executed ? (
+                          <div className="flex items-center gap-1.5 sm:gap-2">
+                            <span className="text-sm font-medium text-[#6B7D74] line-through">
+                              80
+                            </span>
+                            <span
+                              aria-hidden="true"
+                              className="font-bold text-[#0F5132]"
+                            >
+                              →
+                            </span>
+                            <span className="animate-result-pop inline-block text-base font-bold text-[#0F5132]">
+                              90
+                            </span>
+                          </div>
+                        ) : (
+                          <span className="font-semibold text-[#111C17]">80</span>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                <p className="mt-3 text-xs text-[#55685E]">
-                  {executed
-                    ? '바깥 원본 student의 "점수"도 80에서 90으로 함께 바뀌었어요.'
-                    : '[실행하기]를 누르면 "점수" 칸이 80에서 90으로 바뀌는 것을 확인할 수 있어요.'}
-                </p>
-              </div>
+                  <p className="mt-2.5 text-center text-xs text-[#55685E]">
+                    {executed
+                      ? '바깥 원본 student의 "점수"도 80에서 90으로 함께 바뀌었어요.'
+                      : '[실행하기]를 누르면 "점수" 칸이 80에서 90으로 바뀌어요.'}
+                  </p>
+                </div>
+              </SharedDiagramFrame>
             </div>
           </article>
         </div>
@@ -835,6 +858,257 @@ function DictPanel() {
         </p>
       </div>
     </section>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* SVG 메모리 다이어그램 공통 빌딩 블록                                        */
+/* -------------------------------------------------------------------------- */
+
+type DiagramTone = "neutral" | "muted" | "active";
+
+function VariableNametag({
+  scopeLabel,
+  varName,
+  subLabel,
+  tone,
+}: {
+  scopeLabel: string;
+  varName: string;
+  subLabel: string;
+  tone: DiagramTone;
+}) {
+  const containerClass =
+    tone === "active"
+      ? "border-[#0F5132] bg-[#EAF4EE] text-[#0F5132] shadow-[0_0_0_3px_rgba(15,81,50,0.12)]"
+      : tone === "muted"
+        ? "border-[#D5DDD9] bg-[#F2F6F4] text-[#5A6D63]"
+        : "border-[#D8E4DD] bg-[#FFFFFF] text-[#111C17]";
+
+  const codeClass =
+    tone === "active"
+      ? "bg-[#0F5132] text-[#FFFFFF]"
+      : tone === "muted"
+        ? "bg-[#E2EAE5] text-[#465B50]"
+        : "bg-[#F4F9F6] text-[#0F5132]";
+
+  const subClass =
+    tone === "active"
+      ? "text-[#0F5132]"
+      : tone === "muted"
+        ? "text-[#788880]"
+        : "text-[#6B7D74]";
+
+  return (
+    <div
+      className={`inline-flex w-full max-w-[184px] flex-col items-center rounded-xl border px-2.5 py-2.5 text-center transition-all duration-300 sm:px-3.5 ${containerClass}`}
+    >
+      <div className="flex flex-wrap items-center justify-center gap-1.5">
+        <span className="text-xs font-semibold whitespace-nowrap">
+          {scopeLabel}
+        </span>
+        <code
+          className={`rounded-md px-1.5 py-0.5 font-mono text-xs font-bold transition-colors duration-300 ${codeClass}`}
+        >
+          {varName}
+        </code>
+      </div>
+      <span className={`mt-1 text-[11px] leading-tight ${subClass}`}>
+        {subLabel}
+      </span>
+    </div>
+  );
+}
+
+function VerticalPointerArrow({ tone }: { tone: DiagramTone }) {
+  const strokeColor =
+    tone === "active"
+      ? "#0F5132"
+      : tone === "muted"
+        ? "#9AA8A1"
+        : "#7D9287";
+
+  return (
+    <div className="flex justify-center py-1" aria-hidden="true">
+      <svg
+        viewBox="0 0 48 56"
+        className="h-12 w-11 sm:h-14 sm:w-12"
+        fill="none"
+        style={
+          tone === "active"
+            ? { filter: "drop-shadow(0 0 5px rgba(15, 81, 50, 0.36))" }
+            : undefined
+        }
+      >
+        {tone === "active" && (
+          <path
+            d="M24 10V45"
+            stroke="#0F5132"
+            strokeOpacity="0.2"
+            strokeWidth="7"
+            strokeLinecap="round"
+          />
+        )}
+        <circle cx="24" cy="7" r="4" fill={strokeColor} />
+        <path
+          d="M24 11V45"
+          stroke={strokeColor}
+          strokeWidth={tone === "active" ? "2.6" : "2.1"}
+          strokeLinecap="round"
+        />
+        <path
+          d="M17 38L24 47L31 38"
+          stroke={strokeColor}
+          strokeWidth={tone === "active" ? "2.6" : "2.1"}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </div>
+  );
+}
+
+function SharedConvergingArrows({ active }: { active: boolean }) {
+  const strokeColor = active ? "#0F5132" : "#7D9287";
+
+  return (
+    <div className="w-full py-0.5" aria-hidden="true">
+      <svg
+        viewBox="0 0 400 72"
+        className="block h-auto w-full"
+        fill="none"
+        style={
+          active
+            ? { filter: "drop-shadow(0 0 5px rgba(15, 81, 50, 0.34))" }
+            : undefined
+        }
+      >
+        {active && (
+          <>
+            <path
+              d="M100 11C100 40 164 34 164 60"
+              stroke="#0F5132"
+              strokeOpacity="0.18"
+              strokeWidth="7.5"
+              strokeLinecap="round"
+            />
+            <path
+              d="M300 11C300 40 236 34 236 60"
+              stroke="#0F5132"
+              strokeOpacity="0.18"
+              strokeWidth="7.5"
+              strokeLinecap="round"
+            />
+          </>
+        )}
+
+        {/* Left variable anchor & curved arrow -> center box */}
+        <circle cx="100" cy="7" r="4.5" fill={strokeColor} />
+        <path
+          d="M100 11C100 40 164 34 164 60"
+          stroke={strokeColor}
+          strokeWidth={active ? "2.6" : "2.1"}
+          strokeLinecap="round"
+        />
+        <path
+          d="M157 53L164 62L171 53"
+          stroke={strokeColor}
+          strokeWidth={active ? "2.6" : "2.1"}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+
+        {/* Right variable anchor & curved arrow -> center box */}
+        <circle cx="300" cy="7" r="4.5" fill={strokeColor} />
+        <path
+          d="M300 11C300 40 236 34 236 60"
+          stroke={strokeColor}
+          strokeWidth={active ? "2.6" : "2.1"}
+          strokeLinecap="round"
+        />
+        <path
+          d="M229 53L236 62L243 53"
+          stroke={strokeColor}
+          strokeWidth={active ? "2.6" : "2.1"}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </div>
+  );
+}
+
+function SharedDiagramFrame({
+  leftScope,
+  leftName,
+  leftSubLabel,
+  rightScope,
+  rightName,
+  rightSubLabel,
+  sharedLabel,
+  active,
+  children,
+}: {
+  leftScope: string;
+  leftName: string;
+  leftSubLabel: string;
+  rightScope: string;
+  rightName: string;
+  rightSubLabel: string;
+  sharedLabel: string;
+  active: boolean;
+  children: React.ReactNode;
+}) {
+  const tone: DiagramTone = active ? "active" : "neutral";
+
+  return (
+    <div className="mt-6 rounded-xl border border-[#EAEFED] bg-[#FAFDFB] p-4 sm:p-5">
+      <div className="mx-auto flex w-full max-w-[460px] flex-col items-center">
+        {/* Top Row: Two equal 50% columns aligned with x=100 & x=300 in viewBox 400 */}
+        <div className="grid w-full grid-cols-2">
+          <div className="flex justify-center px-1.5 sm:px-3">
+            <VariableNametag
+              scopeLabel={leftScope}
+              varName={leftName}
+              subLabel={leftSubLabel}
+              tone={tone}
+            />
+          </div>
+          <div className="flex justify-center px-1.5 sm:px-3">
+            <VariableNametag
+              scopeLabel={rightScope}
+              varName={rightName}
+              subLabel={rightSubLabel}
+              tone={tone}
+            />
+          </div>
+        </div>
+
+        {/* Two SVG arrows converging on the single center box */}
+        <SharedConvergingArrows active={active} />
+
+        {/* Shared Box Label cleanly above the box without overlapping arrows */}
+        <div className="mb-2.5 flex justify-center">
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold transition-colors duration-300 ${
+              active
+                ? "border-[#0F5132]/30 bg-[#EAF4EE] text-[#0F5132]"
+                : "border-[#D8E4DD] bg-[#FFFFFF] text-[#465B50]"
+            }`}
+          >
+            <span
+              aria-hidden="true"
+              className={`h-1.5 w-1.5 rounded-full transition-colors duration-300 ${
+                active ? "bg-[#0F5132]" : "bg-[#7D9287]"
+              }`}
+            />
+            {sharedLabel}
+          </span>
+        </div>
+
+        {children}
+      </div>
+    </div>
   );
 }
 

@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import VendingMachineIllustration, {
+  type CodePartRole,
+} from "./VendingMachineIllustration";
 
-type CodePartRole = "def" | "name" | "param" | "return";
 type ExampleId = "juice" | "greet" | "discount";
 
 interface CodePartInfo {
@@ -246,8 +248,8 @@ export default function DefineTab({ onNextTab }: DefineTabProps) {
         aria-label="함수 정의 코드 해부기"
         className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start lg:gap-10"
       >
-        {/* Left Column: Interactive Python Code */}
-        <div className="lg:col-span-6">
+        {/* Left Column: Interactive Python Code + Vending Machine SVG */}
+        <div className="space-y-4 lg:col-span-6">
           <div className="rounded-2xl border border-[#E5ECE8] bg-[#FAFDFB] p-6 sm:p-8">
             <div className="flex items-center justify-between border-b border-[#E8EFEA] pb-4">
               <span className="font-mono text-xs font-medium text-[#5A6D63]">
@@ -334,6 +336,14 @@ export default function DefineTab({ onNextTab }: DefineTabProps) {
               </div>
             </div>
           </div>
+
+          <VendingMachineIllustration
+            selectedPart={selectedPart}
+            funcName={activeExample.funcName}
+            paramName={activeExample.paramName}
+            returnToken={activeExample.returnToken}
+            onSelectPart={setSelectedPart}
+          />
         </div>
 
         {/* Right Column: Single Beginner Explanation Card */}
