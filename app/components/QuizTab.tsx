@@ -456,12 +456,12 @@ export default function QuizTab({ onPrevTab, onBackHome }: QuizTabProps) {
       },
       {
         value: trimmedPraise1,
-        message: "문제 코멘트를 입력해 주세요.",
+        message: "웹앱 칭찬 코멘트 1을 입력해 주세요.",
         focus: () => praise1InputRef.current?.focus(),
       },
       {
         value: trimmedPraise2,
-        message: "웹앱 코멘트를 입력해 주세요.",
+        message: "웹앱 칭찬 코멘트 2를 입력해 주세요.",
         focus: () => praise2InputRef.current?.focus(),
       },
     ];
@@ -472,7 +472,7 @@ export default function QuizTab({ onPrevTab, onBackHome }: QuizTabProps) {
       setFormNotice(
         missingFields.length === 1
           ? missingFields[0].message
-          : "학과, 학번, 이름, 문제 코멘트, 웹앱 코멘트를 모두 입력해 주세요.",
+          : "학과, 학번, 이름, 웹앱 칭찬 코멘트 1, 웹앱 칭찬 코멘트 2를 모두 입력해 주세요.",
       );
       missingFields[0].focus();
       return;
@@ -986,8 +986,8 @@ export default function QuizTab({ onPrevTab, onBackHome }: QuizTabProps) {
                   학습 결과 및 코멘트 남기기
                 </h4>
                 <p className="text-xs text-[#55685E]">
-                  학과, 학번, 이름과 문제 코멘트·웹앱 코멘트를 모두 입력하면
-                  결과가 제출됩니다.
+                  학과, 학번, 이름과 웹앱 칭찬 코멘트 1·웹앱 칭찬 코멘트 2를 모두
+                  입력하면 결과가 제출됩니다.
                 </p>
               </div>
 
@@ -1076,7 +1076,7 @@ export default function QuizTab({ onPrevTab, onBackHome }: QuizTabProps) {
                   htmlFor="quiz-praise-1"
                   className="block text-xs font-semibold text-[#33453C]"
                 >
-                  문제 코멘트
+                  웹앱 칭찬 코멘트 1
                 </label>
                 <textarea
                   ref={praise1InputRef}
@@ -1087,7 +1087,7 @@ export default function QuizTab({ onPrevTab, onBackHome }: QuizTabProps) {
                     setPraise1(e.target.value);
                     resetSubmissionFeedback();
                   }}
-                  placeholder="퀴즈 문제를 풀며 느낀 점이나 어려웠던 문제를 적어 주세요"
+                  placeholder="이 웹앱을 사용하며 좋았던 점이나 칭찬하고 싶은 점을 적어 주세요"
                   disabled={submitStatus === "submitting"}
                   className={`w-full resize-y rounded-lg border bg-[#FFFFFF] px-3.5 py-2.5 text-sm text-[#111C17] placeholder:text-[#8A9B92] focus:border-[#0F5132] focus:outline-none focus:ring-2 focus:ring-[#0F5132]/15 disabled:cursor-not-allowed disabled:bg-[#F4F8F6] ${
                     hasAttemptedSubmit && !praise1.trim()
@@ -1102,7 +1102,7 @@ export default function QuizTab({ onPrevTab, onBackHome }: QuizTabProps) {
                   htmlFor="quiz-praise-2"
                   className="block text-xs font-semibold text-[#33453C]"
                 >
-                  웹앱 코멘트
+                  웹앱 칭찬 코멘트 2
                 </label>
                 <textarea
                   ref={praise2InputRef}
@@ -1113,7 +1113,7 @@ export default function QuizTab({ onPrevTab, onBackHome }: QuizTabProps) {
                     setPraise2(e.target.value);
                     resetSubmissionFeedback();
                   }}
-                  placeholder="이 웹앱을 사용하며 좋았던 점이나 의견을 적어 주세요"
+                  placeholder="이 웹앱에서 추가로 칭찬하고 싶은 점이나 의견을 적어 주세요"
                   disabled={submitStatus === "submitting"}
                   className={`w-full resize-y rounded-lg border bg-[#FFFFFF] px-3.5 py-2.5 text-sm text-[#111C17] placeholder:text-[#8A9B92] focus:border-[#0F5132] focus:outline-none focus:ring-2 focus:ring-[#0F5132]/15 disabled:cursor-not-allowed disabled:bg-[#F4F8F6] ${
                     hasAttemptedSubmit && !praise2.trim()
@@ -1245,7 +1245,7 @@ export default function QuizTab({ onPrevTab, onBackHome }: QuizTabProps) {
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     <div className="rounded-lg border border-[#EAEFED] bg-[#FFFFFF] px-3.5 py-2.5">
                       <p className="text-[11px] font-semibold text-[#0F5132]">
-                        문제 코멘트
+                        웹앱 칭찬 코멘트 1
                       </p>
                       <p
                         className={`mt-1 text-sm leading-relaxed whitespace-pre-wrap ${
@@ -1259,7 +1259,7 @@ export default function QuizTab({ onPrevTab, onBackHome }: QuizTabProps) {
                     </div>
                     <div className="rounded-lg border border-[#EAEFED] bg-[#FFFFFF] px-3.5 py-2.5">
                       <p className="text-[11px] font-semibold text-[#0F5132]">
-                        웹앱 코멘트
+                        웹앱 칭찬 코멘트 2
                       </p>
                       <p
                         className={`mt-1 text-sm leading-relaxed whitespace-pre-wrap ${

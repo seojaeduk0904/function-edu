@@ -89,11 +89,11 @@ function normalizeComments(rawRows: RawSheetRow[]): QuizCommentEntry[] {
         pickField(row, [
           "praise1",
           "praise_1",
-          "문제 코멘트",
-          "문제코멘트",
           "웹앱 칭찬 코멘트 1",
           "칭찬 코멘트 1",
           "칭찬코멘트1",
+          "문제 코멘트",
+          "문제코멘트",
           "칭찬 1",
           "칭찬1",
           "comment1",
@@ -108,11 +108,11 @@ function normalizeComments(rawRows: RawSheetRow[]): QuizCommentEntry[] {
         pickField(row, [
           "praise2",
           "praise_2",
-          "웹앱 코멘트",
-          "웹앱코멘트",
           "웹앱 칭찬 코멘트 2",
           "칭찬 코멘트 2",
           "칭찬코멘트2",
+          "웹앱 코멘트",
+          "웹앱코멘트",
           "칭찬 2",
           "칭찬2",
           "comment2",
@@ -241,7 +241,7 @@ export async function POST(request: Request) {
     return Response.json(
       {
         error:
-          "학과, 학번, 이름, 문제 코멘트, 웹앱 코멘트를 모두 입력해 주세요.",
+          "학과, 학번, 이름, 웹앱 칭찬 코멘트 1, 웹앱 칭찬 코멘트 2를 모두 입력해 주세요.",
       },
       { status: 400 },
     );
